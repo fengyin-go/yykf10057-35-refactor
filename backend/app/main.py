@@ -10,8 +10,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.dispatch_feature import router as feature_router
 from app.intake import router as intake_router
-from app.config import settings
 from app.routers import ROUTERS
+from app.routers.audit_signing import router as signing_router
+from app.config import settings
 from app.store import store
 
 app = FastAPI(title="数据校验规则引擎", version="1.0.0")
@@ -22,6 +23,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Export-Receipt", "Content-Disposition"],
 )
 
 @app.get("/api/health")
@@ -40,5 +42,7 @@ def overview() -> dict[str, object]:
 # 否则固定路径会被动态路径抢先匹配。
 app.include_router(feature_router)
 app.include_router(intake_router)
+# 审计签收入口固定路径，需先于 /api/{module}/... 资源路由注册。
+app.include_router(signing_router)
 for module in ROUTERS:
     app.include_router(module.router)
